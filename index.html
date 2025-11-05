@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Conference System</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>Video Conference System</h1>
+            <div class="header-controls">
+                <button id="settingsBtn" class="header-btn">⚙️ Settings</button>
+                <button id="profileBtn" class="header-btn">👤 Profile</button>
+                <div class="user-info" id="userInfo">
+                    <span id="currentUser">Guest User</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Lobby Section -->
+        <div class="lobby-section" id="lobbySection">
+            <div class="lobby-header">
+                <h2>Available Rooms</h2>
+                <div class="lobby-controls">
+                    <button id="refreshRooms" class="lobby-btn">🔄 Refresh</button>
+                    <button id="createNewRoom" class="lobby-btn primary">➕ Create Room</button>
+                </div>
+            </div>
+            
+            <div class="room-filters">
+                <select id="roomFilter">
+                    <option value="all">All Rooms</option>
+                    <option value="public">Public</option>
+                    <option value="private">Private</option>
+                    <option value="class">Class</option>
+                </select>
+                <input type="text" id="roomSearch" placeholder="Search rooms...">
+            </div>
+
+            <div class="rooms-grid" id="roomsGrid">
+                <!-- Rooms will be populated here -->
+            </div>
+
+            <div class="quick-join">
+                <h3>Quick Join</h3>
+                <div class="quick-join-form">
+                    <input type="text" id="quickRoomId" placeholder="Enter Room ID">
+                    <button id="quickJoin">Join</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Conference Section -->
+        <div class="conference-section" id="conferenceSection" style="display: none;">
+            <div class="conference-header">
+                <div class="room-info">
+                    <h2 id="currentRoomName">Room Name</h2>
+                    <span id="roomParticipants">0 participants</span>
+                </div>
+                <div class="conference-controls">
+                    <button id="leaveRoom" class="conference-btn danger">Leave Room</button>
+                    <button id="inviteBtn" class="conference-btn">Invite</button>
+                </div>
+            </div>
+
+            <main class="main-content">
+                <div class="video-grid" id="videoGrid">
+                    <div class="video-container local" id="localVideo">
+                        <video id="localVideoElement" autoplay muted></video>
+                        <canvas id="handCanvas"></canvas>
+                        <div class="hand-capture-overlay">
+                            <div class="hand-status" id="handStatus">
+                                <span class="status-indicator" id="handStatusIndicator">●</span>
+                                <span class="status-text" id="handStatusText">Hand Detection Off</span>
+                            </div>
+                            <div class="gesture-display" id="gestureDisplay">
+                                <span class="gesture-label">Gesture:</span>
+                                <span class="gesture-value" id="currentGesture">None</span>
+                            </div>
+                        </div>
+                        <div class="video-info">
+                            <span class="username">You</span>
+                            <div class="controls">
+                                <button id="muteBtn" class="control-btn">🔇</button>
+                                <button id="videoBtn" class="control-btn">📹</button>
+                                <button id="screenShareBtn" class="control-btn">🖥️</button>
+                                <button id="handBtn" class="control-btn" title="Toggle hand detection">✋</button>
+                                <button id="settingsBtnInCall" class="control-btn">⚙️</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            <div class="sidebar">
+                <div class="chat-section">
+                    <h3>Chat</h3>
+                    <div class="chat-messages" id="chatMessages"></div>
+                    <div class="chat-input">
+                        <input type="text" id="messageInput" placeholder="Type a message...">
+                        <button id="sendMessage">Send</button>
+                    </div>
+                </div>
+                
+                <div class="participants-section">
+                    <h3>Participants</h3>
+                    <ul id="participantsList"></ul>
+                </div>
+            </div>
+        </main>
+
+            <footer class="footer">
+                <div class="connection-status" id="connectionStatus">Disconnected</div>
+            </footer>
+        </div>
+
+        <!-- Modals -->
+        <!-- Settings Modal -->
+        <div id="settingsModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>Settings</h3>
+                    <button class="close-btn" id="closeSettings">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="settings-section">
+                        <h4>Audio Settings</h4>
+                        <div class="setting-item">
+                            <label for="audioInput">Microphone:</label>
+                            <select id="audioInput">
+                                <option value="default">Default</option>
+                            </select>
+                        </div>
+                        <div class="setting-item">
+                            <label for="audioOutput">Speaker:</label>
+                            <select id="audioOutput">
+                                <option value="default">Default</option>
+                            </select>
+                        </div>
+                        <div class="setting-item">
+                            <label for="audioVolume">Volume:</label>
+                            <input type="range" id="audioVolume" min="0" max="100" value="100">
+                        </div>
+                    </div>
+                    
+                    <div class="settings-section">
+                        <h4>Video Settings</h4>
+                        <div class="setting-item">
+                            <label for="videoInput">Camera:</label>
+                            <select id="videoInput">
+                                <option value="default">Default</option>
+                            </select>
+                        </div>
+                        <div class="setting-item">
+                            <label for="videoQuality">Video Quality:</label>
+                            <select id="videoQuality">
+                                <option value="high">High (1080p)</option>
+                                <option value="medium" selected>Medium (720p)</option>
+                                <option value="low">Low (480p)</option>
+                            </select>
+                        </div>
+                        <div class="setting-item">
+                            <label for="videoFrameRate">Frame Rate:</label>
+                            <select id="videoFrameRate">
+                                <option value="30" selected>30 FPS</option>
+                                <option value="24">24 FPS</option>
+                                <option value="15">15 FPS</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="settings-section">
+                        <h4>Hand Capture Settings</h4>
+                        <div class="setting-item">
+                            <label for="handDetectionEnabled">Enable hand detection:</label>
+                            <input type="checkbox" id="handDetectionEnabled" checked>
+                        </div>
+                        <div class="setting-item">
+                            <label for="handTrackingSensitivity">Tracking sensitivity:</label>
+                            <input type="range" id="handTrackingSensitivity" min="0.1" max="1.0" step="0.1" value="0.6">
+                        </div>
+                        <div class="setting-item">
+                            <label for="handGestureRecognition">Enable gesture recognition:</label>
+                            <input type="checkbox" id="handGestureRecognition" checked>
+                        </div>
+                        <div class="setting-item">
+                            <label for="handCaptureQuality">Capture quality:</label>
+                            <select id="handCaptureQuality">
+                                <option value="low">Low (faster)</option>
+                                <option value="medium" selected>Medium (balanced)</option>
+                                <option value="high">High (detailed)</option>
+                            </select>
+                        </div>
+                        <div class="setting-item">
+                            <label for="handOverlayOpacity">Overlay opacity:</label>
+                            <input type="range" id="handOverlayOpacity" min="0.1" max="1.0" step="0.1" value="0.8">
+                        </div>
+                    </div>
+                    
+                    <div class="settings-section">
+                        <h4>General Settings</h4>
+                        <div class="setting-item">
+                            <label for="username">Display Name:</label>
+                            <input type="text" id="username" placeholder="Enter your name">
+                        </div>
+                        <div class="setting-item">
+                            <label for="autoMute">Auto-mute on join:</label>
+                            <input type="checkbox" id="autoMute">
+                        </div>
+                        <div class="setting-item">
+                            <label for="notifications">Enable notifications:</label>
+                            <input type="checkbox" id="notifications" checked>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button id="saveSettings" class="btn primary">Save Settings</button>
+                    <button id="cancelSettings" class="btn secondary">Cancel</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Create Room Modal -->
+        <div id="createRoomModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>Create New Room</h3>
+                    <button class="close-btn" id="closeCreateRoom">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="newRoomName">Room Name:</label>
+                        <input type="text" id="newRoomName" placeholder="Enter room name" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="newRoomDescription">Description:</label>
+                        <textarea id="newRoomDescription" placeholder="Enter room description (optional)"></textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="roomType">Room Type:</label>
+                        <select id="roomType">
+                            <option value="public">Public</option>
+                            <option value="private">Private</option>
+                            <option value="class">Class</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="maxParticipants">Max Participants:</label>
+                        <input type="number" id="maxParticipants" min="2" max="50" value="10">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="roomPassword">Password (optional):</label>
+                        <input type="password" id="roomPassword" placeholder="Enter password for private rooms">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" id="allowScreenShare" checked>
+                            Allow screen sharing
+                        </label>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" id="allowChat" checked>
+                            Allow chat
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button id="createRoomBtn" class="btn primary">Create Room</button>
+                    <button id="cancelCreateRoom" class="btn secondary">Cancel</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Profile Modal -->
+        <div id="profileModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>User Profile</h3>
+                    <button class="close-btn" id="closeProfile">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="profile-section">
+                        <div class="avatar-container">
+                            <div class="avatar" id="userAvatar">👤</div>
+                            <button id="changeAvatar" class="btn secondary small">Change Avatar</button>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="profileUsername">Username:</label>
+                            <input type="text" id="profileUsername" placeholder="Enter username">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="profileEmail">Email (optional):</label>
+                            <input type="email" id="profileEmail" placeholder="Enter email">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="profileBio">Bio:</label>
+                            <textarea id="profileBio" placeholder="Tell us about yourself"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button id="saveProfile" class="btn primary">Save Profile</button>
+                    <button id="cancelProfile" class="btn secondary">Cancel</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Invite Modal -->
+        <div id="inviteModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>Invite to Room</h3>
+                    <button class="close-btn" id="closeInvite">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="invite-section">
+                        <h4>Share Room Link</h4>
+                        <div class="invite-link">
+                            <input type="text" id="roomLink" readonly>
+                            <button id="copyLink" class="btn secondary">Copy</button>
+                        </div>
+                        
+                        <h4>Or Share Room Code</h4>
+                        <div class="room-code">
+                            <input type="text" id="roomCode" readonly>
+                            <button id="copyCode" class="btn secondary">Copy</button>
+                        </div>
+                        
+                        <div class="invite-options">
+                            <button id="shareWhatsApp" class="btn social whatsapp">WhatsApp</button>
+                            <button id="shareEmail" class="btn social email">Email</button>
+                            <button id="shareTwitter" class="btn social twitter">Twitter</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button id="closeInviteBtn" class="btn secondary">Close</button>
+                </div>
+            </div>
+        </div>
+
+    <!-- MediaPipe Hands -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+    
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
